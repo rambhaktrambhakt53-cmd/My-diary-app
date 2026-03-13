@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Private Diary</title>
+    <style>
+        /* Modern CSS Styling */
+        :root {
+            --primary-color: #6366f1;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+        }
+
+        .dark-mode {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #f1f5f9;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: 0.3s;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        /* Lock Screen */
+        #lock-screen {
+            position: fixed;
+            inset: 0;
+            background: var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .lock-box {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            color: #333;
+        }
+
+        /* Main App Layout */
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+            display: none; /* Initially hidden */
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .input-section {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        input, textarea {
+            width: 100%;
+            margin-bottom: 10px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            background: var(--card-bg);
+            color: var(--text-color);
+        }
+
+        button {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover { opacity: 0.9; }
+
+        .entry-card {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            position: relative;
+            border-left: 5px solid var(--primary-color);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .delete-btn {
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            background: #ef4444;
+            font-size: 12px;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body class="">
+
+    <div id="lock-screen">
+        <div class="lock-box">
+            <h2>🔒 Diary Locked</h2>
+            <p>Enter PIN to open (Default: 1234)</p>
+            <input type="password" id="pin-input" placeholder="Enter PIN">
+            <br>
+            <button onclick="unlock()">Unlock Diary</button>
+        </div>
+    </div>
+
+    <div id="app" class="app-container">
+        <header>
+            <h2>My Secret Diary</h2>
+            <div>
+                <button onclick="toggleTheme()">🌓 Theme</button>
+                <button onclick="location.reload()" style="background:#64748b">Lock</button>
+            </div>
+        </header>
+
+        <div class="input-section">
+            <input type="text" id="title" placeholder="Aaj ka topic...">
+            <textarea id="content" rows="4" placeholder="Apni baatein likhein..."></textarea>
+            <button onclick="saveEntry()" style="width: 100%;">Save Memory</button>
+        </div>
+
+        <div id="diary-entries">
+            </div>
+    </div>
+
+    <script>
+        const CORRECT_PIN = "1234"; // Aap ise badal sakte hain
+
+        // 1. Unlock Logic
+        function unlock() {
+            const pin = document.getElementById('pin-input').value;
+            if(pin === CORRECT_PIN) {
+                document.getElementById('lock-screen').classList.add('hidden');
+                document.getElementById('app').style.display = 'block';
+                loadEntries();
+            } else {
+                alert("Galat PIN! Dubara koshish karein.");
+            }
+        }
+
+        // 2. Save Entry Logic
+        function saveEntry() {
+            const title = document.getElementById('title').value;
+            const content = document.getElementById('content').value;
+            const date = new Date().toLocaleString();
+
+            if(!title || !content) return alert("Kuch toh likhiye!");
+
+            const entry = { title, content, date, id: Date.now() };
+            let entries = JSON.parse(localStorage.getItem('my_diary_data')) || [];
+            entries.unshift(entry);
+            
+            localStorage.setItem('my_diary_data', JSON.stringify(entries));
+            
+            // Clear inputs
+            document.getElementById('title').value = '';
+            document.getElementById('content').value = '';
+            
+            loadEntries();
+        }
+
+        // 3. Load & Display Entries
+        function loadEntries() {
+            const container = document.getElementById('diary-entries');
+            const entries = JSON.parse(localStorage.getItem('my_diary_data')) || [];
+            
+            container.innerHTML = '<h3>Purani Yaadein</h3>';
+            
+            entries.forEach(item => {
+                container.innerHTML += `
+                    <div class="entry-card">
+                        <button class="delete-btn" onclick="deleteEntry(${item.id})">Delete</button>
+                        <small style="color: gray;">${item.date}</small>
+                        <h4>${item.title}</h4>
+                        <p>${item.content}</p>
+                    </div>
+                `;
+            });
+        }
+
+        // 4. Delete Entry
+        function deleteEntry(id) {
+            if(confirm("Kya aap ise delete karna chahte hain?")) {
+                let entries = JSON.parse(localStorage.getItem('my_diary_data'));
+                entries = entries.filter(e => e.id !== id);
+                localStorage.setItem('my_diary_data', JSON.stringify(entries));
+                loadEntries();
+            }
+        }
+
+        // 5. Dark Mode Toggle
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+        }
+    </script>
+</body>
+</html>
